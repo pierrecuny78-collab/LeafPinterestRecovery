@@ -8,183 +8,45 @@ import android.database.Cursor;
 import android.provider.OpenableColumns;
 import android.view.*;
 import android.widget.*;
-import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import androidx.core.content.FileProvider;
 import java.io.*;
 import java.util.*;
 
 public class MainActivity extends Activity {
-  LinearLayout root, items;
-  EditText search;
-  ArrayList<MediaItem> saved = new ArrayList<>();
-  final int PICK=42;
-  File store;
-
-  static class MediaItem {
-    String path, name, mime, source;
-    MediaItem(String p,String n,String m,String s){path=p;name=n;mime=m;source=s;}
-  }
-
-  public void onCreate(Bundle b){
-    super.onCreate(b);
-    getWindow().setStatusBarColor(0xffb51f36);
-    getWindow().setNavigationBarColor(0xff8f1729);
-    store=new File(getFilesDir(),"library");
-    if(!store.exists()) store.mkdirs();
-    loadSaved();
-    build();
-    handleIncoming(getIntent());
-  }
-
-  @Override protected void onNewIntent(Intent intent){
-    super.onNewIntent(intent);
-    setIntent(intent);
-    handleIncoming(intent);
-  }
-
-  void build(){
-    root=new LinearLayout(this); root.setOrientation(1); root.setPadding(20,20,20,12); root.setBackgroundColor(0xfffff8f6);
-    TextView title=new TextView(this); title.setText("LeafPinterestRecovery"); title.setTextSize(25); title.setTextColor(0xffa51d32); title.setTypeface(null,1); root.addView(title);
-    TextView sub=new TextView(this); sub.setText("Reçois et conserve tes inspirations"); sub.setTextColor(0xff66585a); root.addView(sub);
-    search=new EditText(this); search.setSingleLine(true); search.setHint("Rechercher dans ma bibliothèque…"); root.addView(search);
-    Button add=new Button(this); add.setText("Importer une image ou une vidéo"); add.setOnClickListener(v->pick()); root.addView(add);
-    TextView heading=new TextView(this); heading.setText("Ma bibliothèque"); heading.setTextSize(20); heading.setPadding(0,18,0,8); root.addView(heading);
-    ScrollView scroll=new ScrollView(this); items=new LinearLayout(this); items.setOrientation(1); scroll.addView(items); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-    search.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){} public void onTextChanged(CharSequence s,int st,int before,int count){render();} public void afterTextChanged(android.text.Editable e){}});
-    render(); setContentView(root);
-  }
-
-  void pick(){
-    Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);
-    i.setType("*/*");
-    i.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/*","video/*"});
-    i.addCategory(Intent.CATEGORY_OPENABLE);
-    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-    startActivityForResult(i,PICK);
-  }
-
-  protected void onActivityResult(int r,int c,Intent d){
-    super.onActivityResult(r,c,d);
-    if(r==PICK&&c==RESULT_OK&&d!=null&&d.getData()!=null) importUri(d.getData(),"Import local");
-  }
-
-  void handleIncoming(Intent intent){
-    if(intent==null)return;
-    String action=intent.getAction();
-    if(Intent.ACTION_SEND.equals(action)){
-      Uri u=intent.getParcelableExtra(Intent.EXTRA_STREAM);
-      if(u!=null) importUri(u,"Partagé depuis une application");
-      else {
-        CharSequence text=intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
-        if(text!=null) saveLink(text.toString());
-      }
-    } else if(Intent.ACTION_SEND_MULTIPLE.equals(action)){
-      ArrayList<Uri> list=intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
-      if(list!=null) for(Uri u:list) if(u!=null) importUri(u,"Partagé depuis une application");
-    }
-  }
-
-  void importUri(Uri uri,String source){
-    String mime=getContentResolver().getType(uri);
-    if(mime==null)mime="application/octet-stream";
-    String name=queryName(uri);
-    String ext=extension(name,mime);
-    String safe="media_"+System.currentTimeMillis()+"_"+UUID.randomUUID().toString().substring(0,8)+ext;
-    File out=new File(store,safe);
-    try(InputStream in=getContentResolver().openInputStream(uri); OutputStream os=new FileOutputStream(out)){
-      if(in==null)throw new IOException("Flux indisponible");
-      byte[] buffer=new byte[8192]; int n;
-      while((n=in.read(buffer))!=-1)os.write(buffer,0,n);
-      saved.add(new MediaItem(out.getAbsolutePath(),name,mime,source));
-      persistSaved();
-      render();
-      Toast.makeText(this,"Contenu reçu dans LeafPinterestRecovery",Toast.LENGTH_SHORT).show();
-    }catch(Exception e){
-      Toast.makeText(this,"Impossible de copier ce contenu : "+e.getMessage(),Toast.LENGTH_LONG).show();
-    }
-  }
-
-  void saveLink(String link){
-    String encoded=android.util.Base64.encodeToString(link.getBytes(java.nio.charset.StandardCharsets.UTF_8),android.util.Base64.NO_WRAP);
-    saved.add(new MediaItem("LINK:"+encoded,link,"text/uri-list","Lien partagé"));
-    persistSaved(); render();
-    Toast.makeText(this,"Lien ajouté à ta bibliothèque",Toast.LENGTH_SHORT).show();
-  }
-
-  String queryName(Uri uri){
-    String name=uri.getLastPathSegment();
-    try(Cursor c=getContentResolver().query(uri,null,null,null,null)){
-      if(c!=null&&c.moveToFirst()){
-        int i=c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
-        if(i>=0)name=c.getString(i);
-      }
-    }catch(Exception ignored){}
-    return name==null?"Contenu importé":name;
-  }
-
-  String extension(String name,String mime){
-    int dot=name.lastIndexOf('.');
-    if(dot>=0&&dot<name.length()-1)return name.substring(dot);
-    if(mime.equals("image/png"))return ".png";
-    if(mime.equals("image/webp"))return ".webp";
-    if(mime.equals("video/mp4"))return ".mp4";
-    if(mime.equals("video/webm"))return ".webm";
-    if(mime.equals("image/jpeg"))return ".jpg";
-    return ".bin";
-  }
-
-  void persistSaved(){
-    StringBuilder b=new StringBuilder();
-    for(MediaItem m:saved){
-      b.append(android.util.Base64.encodeToString(m.path.getBytes(),android.util.Base64.NO_WRAP)).append("|")
-       .append(android.util.Base64.encodeToString(m.name.getBytes(),android.util.Base64.NO_WRAP)).append("|")
-       .append(android.util.Base64.encodeToString(m.mime.getBytes(),android.util.Base64.NO_WRAP)).append("|")
-       .append(android.util.Base64.encodeToString(m.source.getBytes(),android.util.Base64.NO_WRAP)).append("\n");
-    }
-    getPreferences(0).edit().putString("library_items",b.toString()).apply();
-  }
-
-  void loadSaved(){
-    String raw=getPreferences(0).getString("library_items","");
-    for(String line:raw.split("\n")){
-      String[] p=line.split("\\|",-1);
-      if(p.length!=4)continue;
-      try{
-        saved.add(new MediaItem(dec(p[0]),dec(p[1]),dec(p[2]),dec(p[3])));
-      }catch(Exception ignored){}
-    }
-  }
-
-  String dec(String s){return new String(android.util.Base64.decode(s,android.util.Base64.DEFAULT),java.nio.charset.StandardCharsets.UTF_8);}
-
-  void render(){
-    if(items==null)return;
-    items.removeAllViews();
-    String q=search.getText()==null?"":search.getText().toString().toLowerCase();
-    if(saved.isEmpty()){
-      TextView empty=new TextView(this); empty.setText("Aucun contenu. Depuis Pinterest, utilise Partager puis LeafPinterestRecovery pour le recevoir ici."); empty.setPadding(8,20,8,20); items.addView(empty);
-    }
-    for(MediaItem m:saved){
-      if(!(m.name.toLowerCase().contains(q)||m.path.toLowerCase().contains(q)))continue;
-      LinearLayout card=new LinearLayout(this); card.setOrientation(1); card.setPadding(10,12,10,12);
-      TextView label=new TextView(this); label.setText((m.mime.startsWith("video/")?"▶  ":"🖼  ")+m.name); label.setTextSize(16); label.setTextColor(0xff34282a); card.addView(label);
-      TextView info=new TextView(this); info.setText(m.source+" • "+m.mime); info.setTextColor(0xff76686a); card.addView(info);
-      if(m.path.startsWith("LINK:")){
-        TextView link=new TextView(this); link.setText(dec(m.path.substring(5))); link.setTextColor(0xffa51d32); card.addView(link);
-        Button open=new Button(this); open.setText("Ouvrir le lien"); open.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(dec(m.path.substring(5)))));}catch(Exception e){Toast.makeText(this,"Aucune application ne peut ouvrir ce lien",Toast.LENGTH_SHORT).show();}}); card.addView(open);
-      } else if(m.mime.startsWith("image/")){
-        ImageView preview=new ImageView(this);
-        preview.setAdjustViewBounds(true); preview.setMaxHeight(420);
-        Bitmap bitmap=BitmapFactory.decodeFile(m.path);
-        if(bitmap!=null)preview.setImageBitmap(bitmap);
-        card.addView(preview);
-      } else if(m.mime.startsWith("video/")){
-        Button play=new Button(this); play.setText("Lire la vidéo");
-        play.setOnClickListener(v->{VideoView vv=new VideoView(this); vv.setVideoPath(m.path); new AlertDialog.Builder(this).setTitle(m.name).setView(vv).setPositiveButton("Fermer",(a,b)->vv.stopPlayback()).show(); vv.start();});
-        card.addView(play);
-      }
-      items.addView(card);
-      View line=new View(this); line.setBackgroundColor(0xffeadbdd); items.addView(line,new LinearLayout.LayoutParams(-1,1));
-    }
-  }
+ LinearLayout root,items; EditText search; ArrayList<Item> data=new ArrayList<>(); ArrayList<String> cats=new ArrayList<>(); String active="Toutes"; File store;
+ static class Item {String path,name,mime,source,cat,desc,url;Item(String p,String n,String m,String s,String c,String d,String u){path=p;name=n;mime=m;source=s;cat=c;desc=d;url=u;}}
+ public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(0xffb51f36);getWindow().setNavigationBarColor(0xff8f1729);store=new File(getFilesDir(),"library");store.mkdirs();load();build();receive(getIntent());}
+ public void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);receive(i);}
+ Button button(String s){Button b=new Button(this);b.setText(s);return b;}
+ void build(){
+  root=new LinearLayout(this);root.setOrientation(1);root.setPadding(16,16,16,8);root.setBackgroundColor(0xfffff8f6);
+  TextView title=new TextView(this);title.setText("LeafPinterestRecovery");title.setTextSize(25);title.setTextColor(0xffa51d32);title.setTypeface(null,1);root.addView(title);
+  TextView sub=new TextView(this);sub.setText("Ta bibliothèque Pinterest personnelle");sub.setTextColor(0xff76686a);root.addView(sub);
+  search=new EditText(this);search.setSingleLine(true);search.setHint("Rechercher dans ma bibliothèque…");root.addView(search);
+  LinearLayout actions=new LinearLayout(this);Button imp=button("Importer");imp.setOnClickListener(v->pick());actions.addView(imp,new LinearLayout.LayoutParams(0,-2,1));Button gc=button("Catégories");gc.setOnClickListener(v->manageCats());actions.addView(gc,new LinearLayout.LayoutParams(0,-2,1));root.addView(actions);
+  HorizontalScrollView hs=new HorizontalScrollView(this);LinearLayout chips=new LinearLayout(this);Button all=button("Toutes");all.setOnClickListener(v->{active="Toutes";render();});chips.addView(all);for(String c:cats){Button b=button(c);b.setOnClickListener(v->{active=c;render();});chips.addView(b);}hs.addView(chips);root.addView(hs);
+  TextView h=new TextView(this);h.setText("Ma bibliothèque");h.setTextSize(20);h.setPadding(0,12,0,6);root.addView(h);
+  ScrollView sc=new ScrollView(this);items=new LinearLayout(this);items.setOrientation(1);sc.addView(items);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
+  Button hub=button("← Envoyer / retourner vers LeafRecovery");hub.setOnClickListener(v->Toast.makeText(this,"Choisis un contenu puis utilise « Envoyer vers LeafRecovery ».",Toast.LENGTH_SHORT).show());root.addView(hub);
+  search.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){render();}public void afterTextChanged(android.text.Editable e){}});
+  setContentView(root);render();
+ }
+ void pick(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/*","video/*"});i.addCategory(Intent.CATEGORY_OPENABLE);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);startActivityForResult(i,42);}
+ protected void onActivityResult(int r,int c,Intent d){super.onActivityResult(r,c,d);if(r==42&&c==-1&&d!=null&&d.getData()!=null)copy(d.getData(),"Import local");}
+ void receive(Intent i){if(i==null)return;String a=i.getAction();if(Intent.ACTION_SEND.equals(a)){Uri u=i.getParcelableExtra(Intent.EXTRA_STREAM);if(u!=null)copy(u,"LeafRecovery / partage Android");else{CharSequence t=i.getCharSequenceExtra(Intent.EXTRA_TEXT);if(t!=null)addLink(t.toString());}}else if(Intent.ACTION_SEND_MULTIPLE.equals(a)){ArrayList<Uri> us=i.getParcelableArrayListExtra(Intent.EXTRA_STREAM);if(us!=null)for(Uri u:us)copy(u,"Partage groupé");}}
+ void copy(Uri u,String src){try{String mime=getContentResolver().getType(u);if(mime==null)mime="application/octet-stream";String name=u.getLastPathSegment();try(Cursor c=getContentResolver().query(u,null,null,null,null)){if(c!=null&&c.moveToFirst()){int x=c.getColumnIndex(OpenableColumns.DISPLAY_NAME);if(x>=0)name=c.getString(x);}}if(name==null)name="Contenu Pinterest";File f=new File(store,System.currentTimeMillis()+"_"+name.replaceAll("[^a-zA-Z0-9._-]","_"));try(InputStream in=getContentResolver().openInputStream(u);OutputStream out=new FileOutputStream(f)){byte[] b=new byte[8192];int n;while((n=in.read(b))>0)out.write(b,0,n);}data.add(new Item(f.getAbsolutePath(),name,mime,src,cats.get(0),"",""));save();render();Toast.makeText(this,"Contenu reçu dans la bibliothèque Pinterest",Toast.LENGTH_SHORT).show();}catch(Exception e){Toast.makeText(this,"Import impossible : "+e.getMessage(),Toast.LENGTH_LONG).show();}}
+ void addLink(String s){data.add(new Item("LINK:"+enc(s),s,"text/plain","Lien partagé",cats.get(0),"",s));save();render();}
+ void manageCats(){EditText e=new EditText(this);e.setHint("Nom de la catégorie");new AlertDialog.Builder(this).setTitle("Nouvelle catégorie").setView(e).setPositiveButton("Créer",(d,w)->{String n=e.getText().toString().trim();if(!n.isEmpty()&&!cats.contains(n)){cats.add(n);save();build();}}).setNeutralButton("Gérer", (d,w)->categoryList()).setNegativeButton("Annuler",null).show();}
+ void categoryList(){if(cats.isEmpty())return;String[] a=cats.toArray(new String[0]);new AlertDialog.Builder(this).setTitle("Renommer ou supprimer").setItems(a,(d,w)->{String old=a[w];EditText e=new EditText(this);e.setText(old);new AlertDialog.Builder(this).setTitle(old).setView(e).setPositiveButton("Renommer",(x,y)->{String n=e.getText().toString().trim();if(!n.isEmpty()){for(Item it:data)if(it.cat.equals(old))it.cat=n;cats.set(w,n);save();build();}}).setNegativeButton("Supprimer",(x,y)->new AlertDialog.Builder(this).setMessage("Supprimer la catégorie ? Les contenus seront déplacés vers « À classer ».").setPositiveButton("Oui",(z,k)->{cats.remove(old);if(cats.isEmpty())cats.add("À classer");for(Item it:data)if(it.cat.equals(old))it.cat="À classer";save();build();}).setNegativeButton("Annuler",null).show()).show();}).show();}
+ void render(){if(items==null)return;items.removeAllViews();String q=search.getText().toString().toLowerCase();for(Item it:data){if(!active.equals("Toutes")&&!it.cat.equals(active))continue;if(!(it.name.toLowerCase().contains(q)||it.desc.toLowerCase().contains(q)||it.url.toLowerCase().contains(q)))continue;LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(8,10,8,10);TextView t=new TextView(this);t.setText((it.mime.startsWith("video/")?"▶ ":"▧ ")+it.name);t.setTextSize(17);t.setTextColor(0xff39292c);card.addView(t);TextView info=new TextView(this);info.setText(it.source+" • "+it.cat+" • "+it.mime);card.addView(info);
+  if(it.path.startsWith("LINK:")){String link=dec(it.path.substring(5));TextView l=new TextView(this);l.setText(link);card.addView(l);Button open=button("Ouvrir le lien");open.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(link)));}catch(Exception ignored){}});card.addView(open);}
+  else if(it.mime.startsWith("image/")){ImageView im=new ImageView(this);im.setAdjustViewBounds(true);im.setMaxHeight(360);im.setImageBitmap(BitmapFactory.decodeFile(it.path));card.addView(im);im.setOnClickListener(v->new AlertDialog.Builder(this).setTitle(it.name).setView(new ImageView(this){{setImageBitmap(BitmapFactory.decodeFile(it.path));setAdjustViewBounds(true);}}).setPositiveButton("Fermer",null).show());}
+  else if(it.mime.startsWith("video/")){Button play=button("▶ Lire la vidéo ici");play.setOnClickListener(v->{VideoView vv=new VideoView(this);vv.setVideoPath(it.path);new AlertDialog.Builder(this).setTitle(it.name).setView(vv).setPositiveButton("Fermer",(d,w)->vv.stopPlayback()).show();vv.start();});card.addView(play);}
+  LinearLayout row=new LinearLayout(this);Button move=button("Déplacer");move.setOnClickListener(v->move(it));row.addView(move,new LinearLayout.LayoutParams(0,-2,1));Button send=button("Envoyer vers LeafRecovery");send.setOnClickListener(v->sendHub(it));row.addView(send,new LinearLayout.LayoutParams(0,-2,1));Button del=button("Supprimer");del.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("Supprimer ce contenu ?").setPositiveButton("Supprimer",(d,w)->{data.remove(it);if(!it.path.startsWith("LINK:"))new File(it.path).delete();save();render();}).setNegativeButton("Annuler",null).show());row.addView(del,new LinearLayout.LayoutParams(0,-2,1));card.addView(row);items.addView(card);View line=new View(this);line.setBackgroundColor(0xffeadbdd);items.addView(line,new LinearLayout.LayoutParams(-1,1));}}
+ void move(Item it){String[] a=cats.toArray(new String[0]);new AlertDialog.Builder(this).setTitle("Déplacer vers").setItems(a,(d,w)->{it.cat=a[w];save();render();}).show();}
+ void sendHub(Item it){try{Intent s=new Intent(Intent.ACTION_SEND);s.setPackage("com.leaf.recovery");s.setType(it.mime);if(it.path.startsWith("LINK:"))s.putExtra(Intent.EXTRA_TEXT,dec(it.path.substring(5)));else{s.putExtra(Intent.EXTRA_STREAM,FileProvider.getUriForFile(this,"com.leaf.pinterestrecovery.files",new File(it.path)));s.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);}startActivity(s);}catch(Exception e){Toast.makeText(this,"LeafRecovery n'est pas installé ou transfert impossible.",Toast.LENGTH_LONG).show();}}
+ String enc(String s){return Base64.encodeToString(s.getBytes(),Base64.NO_WRAP);}String dec(String s){return new String(Base64.decode(s,Base64.DEFAULT));}
+ void save(){StringBuilder b=new StringBuilder();for(String c:cats)b.append("C|").append(enc(c)).append("\n");for(Item i:data)b.append("I|").append(enc(i.path)).append("|").append(enc(i.name)).append("|").append(enc(i.mime)).append("|").append(enc(i.source)).append("|").append(enc(i.cat)).append("|").append(enc(i.desc)).append("|").append(enc(i.url)).append("\n");getPreferences(0).edit().putString("db",b.toString()).apply();}
+ void load(){String raw=getPreferences(0).getString("db","");for(String l:raw.split("\n")){String[] p=l.split("\\|",-1);try{if(p[0].equals("C"))cats.add(dec(p[1]));else if(p[0].equals("I")&&p.length==8)data.add(new Item(dec(p[1]),dec(p[2]),dec(p[3]),dec(p[4]),dec(p[5]),dec(p[6]),dec(p[7])));}catch(Exception ignored){}}if(cats.isEmpty())cats.addAll(Arrays.asList("À classer","Décoration","Mode","Jeux vidéo","Inspirations"));}
 }
