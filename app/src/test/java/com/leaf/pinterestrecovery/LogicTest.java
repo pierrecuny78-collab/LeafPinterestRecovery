@@ -47,6 +47,16 @@ public class LogicTest {
         assertFalse(Logic.matches("Décoration", "cuisine"));
         assertEquals("1,5 Mo", Logic.humanSize(1572864));
     }
+    @Test public void v2Helpers() {
+        assertEquals(2, Logic.extractUrls("voir https://a.test/x, puis https://b.test/y.").size());
+        assertEquals("pierre / deco salon",
+            Logic.pinterestOwner("https://www.pinterest.fr/pierre/deco-salon/"));
+        assertEquals("", Logic.pinterestOwner("https://www.pinterest.fr/pin/123/"));
+        assertEquals("Recettes", Logic.autoCategory("Recette de gâteau facile"));
+        assertEquals("", Logic.autoCategory("zzzz"));
+        assertEquals(Logic.duplicateKey("https://x.test/a", "n", 1),
+                     Logic.duplicateKey("https://x.test/a", "autre", 9));
+    }
     @Test public void titleFromUrl() {
         assertTrue(Logic.titleFromUrl("https://www.pinterest.fr/pin/123456/").contains("Pinterest"));
         assertEquals("Mon beau salon", Logic.titleFromUrl("https://x.test/mon-beau-salon.jpg"));

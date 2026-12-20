@@ -19,7 +19,7 @@ import java.text.SimpleDateFormat;
 import java.util.*;
 
 /**
- * LeafPinterestRecovery 0.3.0 — bibliothèque Pinterest personnelle par partage, liens et JSON, classée images/vidéos.
+ * LeafPinterestRecovery 0.4.0 — bibliothèque Pinterest personnelle par partage, liens et JSON, classée images/vidéos.
  * Format historique conservé exactement : getPreferences(0) clé "db",
  * lignes C|base64(catégorie) et I|7 champs base64, fichiers dans filesDir/library.
  * Métadonnées nouvelles en lignes M| additives (ignorées par l'ancienne version).
@@ -53,10 +53,15 @@ public class MainActivity extends Activity {
     File store;
     LinearLayout body, listHolder;
     String filter = "Toutes", query = "", sort = "Récents d'abord";
-    int shown = 120;
+    int shown = 40;
+    boolean calm;
+    String sourceFilter = "", kindFilter = "";
+    final java.util.concurrent.ExecutorService thumbPool = java.util.concurrent.Executors.newFixedThreadPool(3);
     boolean dark; int accent, textScale;
     SharedPreferences ui;
-    final Map<String, Bitmap> thumbCache = new HashMap<>();
+    final Map<String, Bitmap> thumbCache = Collections.synchronizedMap(new LinkedHashMap<String, Bitmap>(64, 0.75f, true) {
+        protected boolean removeEldestEntry(Map.Entry<String, Bitmap> e) { return size() > 40; }
+    });
     final Handler main = new Handler(Looper.getMainLooper());
 
     int bg() { return dark ? 0xff14101a : 0xfff7f5f8; }
@@ -69,7 +74,7 @@ public class MainActivity extends Activity {
         store = new File(getFilesDir(), "library"); store.mkdirs();
         ui = getSharedPreferences("ui", 0);
         dark = ui.getBoolean("dark", false); accent = ui.getInt("accent", ACCENTS[0]);
-        textScale = ui.getInt("textScale", 0);
+        textScale = ui.getInt("textScale", 0); calm = ui.getBoolean("calm", false); shown = calm ? 20 : 40;
         installCrashJournal();
         load(); build(); receive(getIntent());
         String crash = ui.getString("crash", "");
@@ -192,6 +197,7 @@ public class MainActivity extends Activity {
             case "random": randomItem(); break;
             case "cats": manageCats(); break;
             case "export": exportMenu(); break;
+            case "bulk": bulkMenu(); break;
         }
     }
 
@@ -216,36 +222,43 @@ public class MainActivity extends Activity {
         body.addView(search, sp);
         search.addTextChangedListener(new android.text.TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
-            public void onTextChanged(CharSequence s, int a, int b, int c) { query = s.toString(); shown = 120; renderList(); }
+            public void onTextChanged(CharSequence s, int a, int b, int c) { query = s.toString(); shown = calm ? 20 : 40;
+                main.removeCallbacksAndMessages(null); main.postDelayed(() -> renderList(), 250); }
             public void afterTextChanged(android.text.Editable s) {}
         });
         actionRow(new String[][]{{"⬇ Importer","import"},{"🔗 Lien","link"},{"{ } JSON","json"},{"🎲 Aléatoire","random"}});
-        actionRow(new String[][]{{"🗂 Catégories","cats"},{"⬆ Exporter","export"}});
+        actionRow(new String[][]{{"🗂 Catégories","cats"},{"⬆ Exporter","export"},{"☑ Groupées","bulk"}});
 
         List<String> filters = new ArrayList<>(Arrays.asList("Toutes","★ Favoris","↺ Récents",
             "🖼 Images","▶ Vidéos","🎞 GIF","🎵 Audio","📄 Documents","🔗 Liens","À classer","🗑 Corbeille"));
-        chipRow(filters, filter, f -> { filter = f; shown = 120; build(); });
+        chipRow(filters, filter, f -> { filter = f; shown = calm ? 20 : 40; build(); });
         List<String> catChips = new ArrayList<>();
         for (String c : cats) catChips.add(c + " (" + countIn(c) + ")");
         chipRow(catChips, null, label -> {
-            for (String c : cats) if (label.equals(c + " (" + countIn(c) + ")")) { filter = c; shown = 120; build(); return; }
+            for (String c : cats) if (label.equals(c + " (" + countIn(c) + ")")) { filter = c; shown = calm ? 20 : 40; build(); return; }
         });
-        chipRow(Arrays.asList("Récents d'abord","Anciens d'abord","Nom A→Z","Nom Z→A"), sort,
+        List<String> srcChips = new ArrayList<>(); srcChips.add("Toutes sources");
+        for (String src : Logic.SOURCES) {
+            int n = 0; for (Item i : data) if (!i.trash && Logic.sourceOf(i.link()).equals(src)) n++;
+            if (n > 0) srcChips.add(src + " (" + n + ")");
+        }
+        if (srcChips.size() > 1) chipRow(srcChips, sourceFilter.isEmpty() ? "Toutes sources" : sourceFilter,
+            label -> { sourceFilter = label.equals("Toutes sources") ? "" : label.replaceAll(" \\(\\d+\\)$", "");
+                shown = calm ? 20 : 40; build(); });
+        if (PIN) {
+            List<String> kinds = new ArrayList<>(Arrays.asList("Tous liens","épingle Pinterest","tableau Pinterest",
+                "profil Pinterest","recherche Pinterest","lien court Pinterest"));
+            chipRow(kinds, kindFilter.isEmpty() ? "Tous liens" : kindFilter,
+                k -> { kindFilter = k.equals("Tous liens") ? "" : k; shown = calm ? 20 : 40; build(); });
+        }
+        chipRow(Arrays.asList("Récents d'abord","Anciens d'abord","Nom A→Z","Nom Z→A","Plus gros d'abord",
+            "Plus petits d'abord","★ Favoris d'abord","Source A→Z"), sort,
             s -> { sort = s; build(); });
 
         listHolder = column(); body.addView(listHolder);
         renderList();
         toolsSection();
 
-        LinearLayout nav = new LinearLayout(this); nav.setBackgroundColor(card());
-        String[][] tabs = {{"Bibliothèque","Toutes"},{"À classer","À classer"},{"★ Favoris","★ Favoris"},{"↺ Récents","↺ Récents"}};
-        for (String[] t : tabs) {
-            TextView b = text(t[0], 11, filter.equals(t[1]) ? accent : muted(), true);
-            b.setGravity(Gravity.CENTER); b.setPadding(dp(2), dp(13), dp(2), dp(13));
-            nav.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
-            b.setOnClickListener(v -> { filter = t[1]; shown = 120; build(); });
-        }
-        root.addView(nav);
     }
     String statsLine() {
         int img = 0, vid = 0, gif = 0, other = 0, fav = 0, trash = 0; long size = 0;
@@ -277,18 +290,29 @@ public class MainActivity extends Activity {
                 && !filter.startsWith("🖼") && !filter.startsWith("▶") && !filter.startsWith("🎞")
                 && !filter.startsWith("🎵") && !filter.startsWith("📄") && !filter.startsWith("🔗")
                 && !i.cat.equals(filter)) continue;
-            if (!Logic.matches(i.name + " " + i.desc + " " + i.tags + " " + i.cat + " " + i.source + " " + i.url, query)) continue;
+            if (!sourceFilter.isEmpty() && !Logic.sourceOf(i.link()).equals(sourceFilter)) continue;
+            if (!kindFilter.isEmpty() && !Logic.pinterestKind(i.link()).equals(kindFilter)) continue;
+            if (!Logic.matches(i.name + " " + i.desc + " " + i.tags + " " + i.cat + " " + i.source + " " + i.url
+                + " " + Logic.pinterestOwner(i.link()), query)) continue;
             out.add(i);
         }
         switch (sort) {
             case "Anciens d'abord": out.sort((a, b) -> Long.compare(a.added, b.added)); break;
             case "Nom A→Z": out.sort((a, b) -> a.name.compareToIgnoreCase(b.name)); break;
             case "Nom Z→A": out.sort((a, b) -> b.name.compareToIgnoreCase(a.name)); break;
+            case "Plus gros d'abord": out.sort((a, b) -> Long.compare(fileSize(b), fileSize(a))); break;
+            case "Plus petits d'abord": out.sort((a, b) -> Long.compare(fileSize(a), fileSize(b))); break;
+            case "★ Favoris d'abord": out.sort((a, b) -> a.fav != b.fav ? (a.fav ? -1 : 1) : Long.compare(b.added, a.added)); break;
+            case "Source A→Z": out.sort((a, b) -> Logic.sourceOf(a.link()).compareTo(Logic.sourceOf(b.link()))); break;
             default:
                 if (filter.equals("↺ Récents")) out.sort((a, b) -> Long.compare(b.opened, a.opened));
                 else out.sort((a, b) -> Long.compare(b.added, a.added));
         }
         return out;
+    }
+    long fileSize(Item i) {
+        if (i.path.startsWith("LINK:")) return 0;
+        File f = new File(i.path); return f.exists() ? f.length() : 0;
     }
     void renderList() {
         if (listHolder == null) return;
@@ -303,8 +327,8 @@ public class MainActivity extends Activity {
         }
         int n = Math.min(shown, list.size());
         for (int k = 0; k < n; k++) itemCard(list.get(k));
-        if (list.size() > n) card("Afficher plus", (list.size() - n) + " élément(s) restant(s) — la liste est paginée pour rester fluide.",
-            "Afficher 120 de plus", () -> { shown += 120; renderList(); });
+        if (list.size() > n) card("Afficher plus", (list.size() - n) + " élément(s) restant(s) — liste paginée pour rester fluide.",
+            "Afficher " + (calm ? 20 : 40) + " de plus", () -> { shown += calm ? 20 : 40; renderList(); });
         body = saved;
     }
     void itemCard(Item it) {
@@ -312,10 +336,13 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.bottomMargin = dp(10); body.addView(c, lp);
         String type = it.type();
         c.addView(text((it.fav ? "★ " : "") + Logic.typeLabel(type) + "  " + it.name, 16, ink(), true));
+        long sz = fileSize(it);
+        String owner = Logic.pinterestOwner(it.link());
         String meta = it.cat + " • " + it.source
             + (PIN && it.path.startsWith("LINK:") ? " • " + Logic.pinterestKind(it.link()) : "")
-            + (!it.path.startsWith("LINK:") && new File(it.path).exists() ? " • " + Logic.humanSize(new File(it.path).length()) : "")
-            + (!it.path.startsWith("LINK:") && !new File(it.path).exists() ? " • ⚠ fichier introuvable" : "");
+            + (!owner.isEmpty() ? " • " + owner : "")
+            + (sz > 0 ? " • " + Logic.humanSize(sz) : "")
+            + (!it.path.startsWith("LINK:") && sz == 0 ? " • ⚠ fichier introuvable" : "");
         c.addView(text(meta, 12, muted(), false));
         if (!it.desc.isEmpty()) c.addView(text(it.desc.length() > 220 ? it.desc.substring(0, 220) + "…" : it.desc, 13, muted(), false));
         if (!it.tags.isEmpty()) c.addView(text("🏷 " + it.tags, 12, accent, false));
@@ -445,11 +472,13 @@ public class MainActivity extends Activity {
         } catch (Exception e) { return null; }
     }
     void loadThumb(Item it, ImageView target) {
+        if (calm) { target.setVisibility(View.GONE); return; }
         String key = it.path + "|" + it.mediaUrl;
+        target.setTag(key);
         Bitmap cached = thumbCache.get(key);
         if (cached != null) { target.setImageBitmap(cached); return; }
         target.setVisibility(View.GONE);
-        new Thread(() -> {
+        thumbPool.execute(() -> {
             Bitmap bmp = null;
             try {
                 if (!it.path.startsWith("LINK:") && it.type().equals("image")) bmp = decodeSampled(it.path, 640);
@@ -476,12 +505,11 @@ public class MainActivity extends Activity {
             if (bmp != null) {
                 final Bitmap b = bmp;
                 main.post(() -> {
-                    if (thumbCache.size() > 80) thumbCache.clear();
                     thumbCache.put(key, b);
-                    target.setImageBitmap(b); target.setVisibility(View.VISIBLE);
+                    if (key.equals(target.getTag())) { target.setImageBitmap(b); target.setVisibility(View.VISIBLE); }
                 });
             }
-        }).start();
+        });
     }
     byte[] readAll(InputStream in, int max) throws Exception {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -522,6 +550,7 @@ public class MainActivity extends Activity {
         i.setType("*/*");
         i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/json", "text/plain", "text/*"});
         i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         startActivityForResult(i, 10);
     }
@@ -534,15 +563,23 @@ public class MainActivity extends Activity {
                 for (int k = 0; k < d.getClipData().getItemCount(); k++) uris.add(d.getClipData().getItemAt(k).getUri());
             else if (d.getData() != null) uris.add(d.getData());
             if (!uris.isEmpty()) copyAsync(uris, "Import local");
-        } else if (r == 10 && d.getData() != null) {
+        } else if (r == 10) {
+            List<Uri> uris = new ArrayList<>();
+            if (d.getClipData() != null)
+                for (int k = 0; k < d.getClipData().getItemCount(); k++) uris.add(d.getClipData().getItemAt(k).getUri());
+            else if (d.getData() != null) uris.add(d.getData());
+            if (uris.isEmpty()) return;
             new Thread(() -> {
-                try {
-                    String json = new String(readAll(getContentResolver().openInputStream(d.getData()), 32 * 1024 * 1024), "UTF-8");
-                    int added = importExchange(json);
-                    main.post(() -> { toast(added + " élément(s) importé(s) du JSON, doublons ignorés ✓"); build(); });
-                } catch (Exception e) {
-                    main.post(() -> toast("JSON non reconnu : " + e.getMessage()));
+                int total = 0, bad = 0;
+                for (Uri u : uris) {
+                    try {
+                        String json = new String(readAll(getContentResolver().openInputStream(u), 32 * 1024 * 1024), "UTF-8");
+                        total += importExchange(json);
+                    } catch (Exception e) { bad++; }
                 }
+                final int t = total, b = bad;
+                main.post(() -> { toast(t + " élément(s) importé(s) des JSON, doublons ignorés"
+                    + (b > 0 ? " • " + b + " fichier(s) non reconnu(s)" : "") + " ✓"); build(); });
             }).start();
         } else if (r == 11 && d.getData() != null) {
             try (OutputStream out = getContentResolver().openOutputStream(d.getData())) {
@@ -593,13 +630,15 @@ public class MainActivity extends Activity {
     }
     void addLinkDialog() {
         LinearLayout box = column(); box.setPadding(dp(18), dp(8), dp(18), dp(8));
-        EditText url = dialogField(box, PIN ? "Lien Pinterest (épingle, tableau, pin.it…)" : "Lien à récupérer (https://…)", "");
+        EditText url = dialogField(box, PIN ? "Lien(s) Pinterest — plusieurs acceptés, un par ligne" : "Lien(s) à récupérer — plusieurs acceptés", "");
+        url.setSingleLine(false); url.setMinLines(2);
         EditText title = dialogField(box, "Titre (facultatif)", "");
         new AlertDialog.Builder(this).setTitle("Ajouter un lien").setView(box)
             .setPositiveButton("Ajouter", (d, w) -> {
-                String u = url.getText().toString().trim();
-                if (!u.contains("http")) { toast("Colle un lien complet commençant par https://"); return; }
-                addLink(u, title.getText().toString().trim());
+                List<String> urls = Logic.extractUrls(url.getText().toString());
+                if (urls.isEmpty()) { toast("Colle un lien complet commençant par https://"); return; }
+                for (String u : urls) addLink(u, urls.size() == 1 ? title.getText().toString().trim() : null);
+                if (urls.size() > 1) toast(urls.size() + " liens traités (doublons ignorés) ✓");
             }).setNegativeButton("Annuler", null).show();
     }
     void addLink(String raw, String title) {
@@ -728,10 +767,12 @@ public class MainActivity extends Activity {
     void exportMenu() {
         String[] labels = PIN
             ? new String[]{"Bibliothèque complète (JSON réimportable ici)",
-                "Images → JSON pour LeafMeme", "Vidéos/GIF → JSON pour LeafGIF", "Favoris seulement (JSON)"}
+                "Images → JSON pour LeafMeme", "Vidéos/GIF → JSON pour LeafGIF", "Favoris seulement (JSON)",
+                "Sélection affichée (filtre + recherche actuels)"}
             : new String[]{"Bibliothèque complète (JSON réimportable ici)",
                 "Images → JSON pour LeafMeme", "Vidéos/GIF → JSON pour LeafGIF",
-                "Liens Pinterest → JSON pour LeafPinterestRecovery", "Favoris seulement (JSON)"};
+                "Liens Pinterest → JSON pour LeafPinterestRecovery", "Favoris seulement (JSON)",
+                "Sélection affichée (filtre + recherche actuels)"};
         new AlertDialog.Builder(this).setTitle("Exporter").setItems(labels, (d, w) -> {
             try {
                 List<Logic.ExchangeItem> items = new ArrayList<>();
@@ -740,6 +781,8 @@ public class MainActivity extends Activity {
                 else if (w == 1) { items = toExchange(i -> !i.trash && i.type().equals("image")); fileName = "LeafPinterestRecovery-images-pour-LeafMeme.json"; }
                 else if (w == 2) { items = toExchange(i -> !i.trash && (i.type().equals("video") || i.type().equals("gif"))); fileName = "LeafPinterestRecovery-videos-pour-LeafGIF.json"; }
                 else if (!PIN && w == 3) { items = toExchange(i -> !i.trash && Logic.sourceOf(i.link()).equals("Pinterest")); fileName = "LeafRecovery-pinterest.json"; }
+                else if (w == labels.length - 1) { java.util.Set<Item> sel = new java.util.HashSet<>(visible());
+                    items = toExchange(i -> sel.contains(i)); fileName = "LeafPinterestRecovery-selection.json"; }
                 else { items = toExchange(i -> !i.trash && i.fav); fileName = "LeafPinterestRecovery-favoris.json"; }
                 if (items.isEmpty()) { toast("Rien à exporter dans cette sélection."); return; }
                 pendingExport = Logic.exchangeJson("LeafPinterestRecovery", items).toString(2);
@@ -766,6 +809,111 @@ public class MainActivity extends Activity {
         return out;
     }
 
+    // ---------- actions groupées sur la sélection affichée ----------
+    void bulkMenu() {
+        List<Item> sel = visible();
+        if (sel.isEmpty()) { toast("Rien dans la sélection affichée."); return; }
+        String[] labels = {"Classer la sélection (" + sel.size() + ") dans une catégorie…",
+            "★ Mettre la sélection en favoris", "Retirer la sélection des favoris",
+            "Mettre la sélection à la corbeille (restaurable)",
+            "⧉ Doublons exacts : garder le 1er, corbeille pour les autres",
+            "🗑 Vider la corbeille définitivement…", "↩ Tout restaurer depuis la corbeille"};
+        new AlertDialog.Builder(this).setTitle("Actions groupées — " + filter)
+            .setItems(labels, (d, w) -> {
+                switch (w) {
+                    case 0: {
+                        String[] cs = cats.toArray(new String[0]);
+                        new AlertDialog.Builder(this).setTitle("Classer " + sel.size() + " élément(s) dans…")
+                            .setItems(cs, (x, y) -> { for (Item i : sel) i.cat = cs[y]; save(); build();
+                                toast(sel.size() + " élément(s) classé(s) dans « " + cs[y] + " » ✓"); }).show();
+                        break; }
+                    case 1: for (Item i : sel) i.fav = true; save(); build(); break;
+                    case 2: for (Item i : sel) i.fav = false; save(); build(); break;
+                    case 3: confirm("Mettre " + sel.size() + " élément(s) à la corbeille ? Restaurable à tout moment.",
+                        () -> { for (Item i : sel) i.trash = true; save(); build(); }); break;
+                    case 4: dedupeExact(); break;
+                    case 5: {
+                        int n = 0; for (Item i : data) if (i.trash) n++;
+                        if (n == 0) { toast("Corbeille déjà vide."); break; }
+                        confirm("Supprimer définitivement les " + n + " élément(s) de la corbeille ? "
+                            + "Les copies dans l'app seront effacées, les originaux sur ton téléphone ne sont pas touchés.",
+                            () -> {
+                                List<Item> gone = new ArrayList<>();
+                                for (Item i : data) if (i.trash) gone.add(i);
+                                for (Item i : gone) { data.remove(i);
+                                    if (!i.path.startsWith("LINK:")) new File(i.path).delete(); }
+                                save(); build(); toast(gone.size() + " élément(s) supprimé(s) définitivement.");
+                            });
+                        break; }
+                    case 6: { int n = 0; for (Item i : data) if (i.trash) { i.trash = false; n++; }
+                        save(); build(); toast(n + " élément(s) restauré(s) ✓"); break; }
+                }
+            }).setNegativeButton("Annuler", null).show();
+    }
+    void confirm(String msg, Runnable run) {
+        new AlertDialog.Builder(this).setMessage(msg)
+            .setPositiveButton("Oui", (d, w) -> run.run())
+            .setNegativeButton("Annuler", null).show();
+    }
+    void dedupeExact() {
+        Set<String> seen = new HashSet<>(); int moved = 0;
+        for (Item i : data) {
+            if (i.trash) continue;
+            String key = Logic.duplicateKey(i.path.startsWith("LINK:") ? i.link() : "", i.name, fileSize(i));
+            if (seen.contains(key)) { i.trash = true; moved++; } else seen.add(key);
+        }
+        if (moved == 0) { toast("Aucun doublon exact trouvé ✓"); return; }
+        save(); build();
+        toast(moved + " doublon(s) exact(s) mis à la corbeille (restaurables) ✓");
+    }
+    void autoClassify() {
+        Map<Item, String> plan = new LinkedHashMap<>();
+        for (Item i : data) {
+            if (i.trash || !i.cat.equals("À classer")) continue;
+            String c = Logic.autoCategory(i.name + " " + i.desc + " " + i.tags);
+            if (!c.isEmpty()) plan.put(i, c);
+        }
+        if (plan.isEmpty()) { toast("Aucune proposition pour les éléments à classer."); return; }
+        StringBuilder sb = new StringBuilder();
+        Map<String, Integer> byCat = new TreeMap<>();
+        for (String c : plan.values()) byCat.put(c, byCat.containsKey(c) ? byCat.get(c) + 1 : 1);
+        for (Map.Entry<String, Integer> e : byCat.entrySet())
+            sb.append("• ").append(e.getKey()).append(" : ").append(e.getValue()).append("\n");
+        new AlertDialog.Builder(this).setTitle("Auto-classement proposé (" + plan.size() + ")")
+            .setMessage(sb + "\nLes catégories manquantes seront créées. Rien d'autre ne bouge.")
+            .setPositiveButton("Appliquer", (d, w) -> {
+                for (Map.Entry<Item, String> e : plan.entrySet()) {
+                    if (!cats.contains(e.getValue())) cats.add(e.getValue());
+                    e.getKey().cat = e.getValue();
+                }
+                save(); build(); toast(plan.size() + " élément(s) classé(s) ✓");
+            }).setNegativeButton("Annuler", null).show();
+    }
+    void shareReport() {
+        StringBuilder sb = new StringBuilder();
+        sb.append(PIN ? "LeafPinterestRecovery" : "LeafRecovery").append(" — rapport de bibliothèque\n");
+        sb.append(statsLine()).append("\n\nPar catégorie :\n");
+        for (String c : cats) sb.append("• ").append(c).append(" : ").append(countIn(c)).append("\n");
+        sb.append("\nPar source :\n");
+        for (String src : Logic.SOURCES) {
+            int n = 0; for (Item i : data) if (!i.trash && Logic.sourceOf(i.link()).equals(src)) n++;
+            if (n > 0) sb.append("• ").append(src).append(" : ").append(n).append("\n");
+        }
+        if (PIN) {
+            Map<String, Integer> owners = new TreeMap<>();
+            for (Item i : data) { if (i.trash) continue; String o = Logic.pinterestOwner(i.link());
+                if (!o.isEmpty()) owners.put(o, owners.containsKey(o) ? owners.get(o) + 1 : 1); }
+            if (!owners.isEmpty()) { sb.append("\nProfils / tableaux Pinterest :\n");
+                for (Map.Entry<String, Integer> e : owners.entrySet())
+                    sb.append("• ").append(e.getKey()).append(" : ").append(e.getValue()).append("\n"); }
+        }
+        sb.append("\n").append(healthLine());
+        Intent i = new Intent(Intent.ACTION_SEND); i.setType("text/plain");
+        i.putExtra(Intent.EXTRA_TEXT, sb.toString());
+        try { startActivity(Intent.createChooser(i, "Partager le rapport")); }
+        catch (Exception e) { toast("Aucune application de partage."); }
+    }
+
     // ---------- outils / réglages / fiches ----------
     void toolsSection() {
         section("OUTILS, RÉGLAGES ET AIDE");
@@ -784,6 +932,16 @@ public class MainActivity extends Activity {
             card("🔎 Chercher sur le web", "Recherche web générique, puis partage du lien ou du fichier vers LeafRecovery.",
                 "Chercher", this::externalSearch);
         }
+        card("🌙 Mode calme " + (calm ? "activé" : "désactivé"),
+            "Pages de 20, miniatures désactivées : affichage léger, défilement rapide, moins de données.",
+            "Basculer", () -> { calm = !calm; ui.edit().putBoolean("calm", calm).apply();
+                shown = calm ? 20 : 40; build(); });
+        card("🪄 Auto-classer les « À classer »",
+            "Propose une catégorie d'après les mots du titre (recettes, maison, mode, animaux…). Rien n'est déplacé sans ton accord.",
+            "Analyser et proposer", this::autoClassify);
+        card("📋 Rapport de bibliothèque", "Résumé partageable : compteurs par type, catégorie, source"
+            + (PIN ? ", profil/tableau Pinterest" : "") + ", taille locale, corbeille.",
+            "Partager le rapport", this::shareReport);
         card("🧹 Santé de la bibliothèque", healthLine(), "Vérifier doublons et fichiers manquants", this::healthCheck);
         card("🗂 Catégories idées à ajouter", "Ajoute d'un toucher les catégories manquantes, sans toucher à ton rangement.",
             "Ajouter les catégories idées", () -> {
@@ -814,7 +972,7 @@ public class MainActivity extends Activity {
                 i.putExtra(Intent.EXTRA_TEXT, "LeafPinterestRecovery journal de crash\n" + crash);
                 startActivity(Intent.createChooser(i, "Partager le journal"));
             });
-        card("LeafPinterestRecovery 0.3.0", statsLine() + "\nDonnées locales uniquement. Fichiers originaux jamais modifiés : l'app travaille sur ses copies. Limites : pas de synchronisation de compte, pas de téléchargement direct depuis les plateformes — partage, liens, fichiers et JSON choisis par toi.",
+        card("LeafPinterestRecovery 0.4.0", statsLine() + "\nDonnées locales uniquement. Fichiers originaux jamais modifiés : l'app travaille sur ses copies. Limites : pas de synchronisation de compte, pas de téléchargement direct depuis les plateformes — partage, liens, fichiers et JSON choisis par toi.",
             null, null);
     }
     String healthLine() {

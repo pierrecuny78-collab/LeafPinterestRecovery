@@ -169,4 +169,55 @@ public final class Logic {
         root.put("items", arr);
         return root;
     }
+
+    /** Extrait toutes les URL d'un texte collé/partagé (plusieurs liens d'un coup). */
+    public static List<String> extractUrls(String text) {
+        List<String> out = new ArrayList<>();
+        if (text == null) return out;
+        java.util.regex.Matcher m = java.util.regex.Pattern
+            .compile("https?://[^\\s\"'<>]+").matcher(text);
+        while (m.find()) {
+            String u = m.group().replaceAll("[.,;)\\]]+$", "");
+            if (!out.contains(u)) out.add(u);
+        }
+        return out;
+    }
+    /** Profil ou tableau Pinterest lisible depuis l'URL, "" sinon. */
+    public static String pinterestOwner(String url) {
+        if (url == null || !url.toLowerCase(Locale.ROOT).contains("pinterest.")) return "";
+        String path = url.replaceAll("^https?://[^/]+", "").replaceAll("\\?.*$", "");
+        String[] parts = path.split("/");
+        List<String> seg = new ArrayList<>();
+        for (String p : parts) if (!p.isEmpty()) seg.add(p);
+        if (seg.size() >= 2 && !seg.get(0).equals("pin") && !seg.get(0).equals("search"))
+            return seg.get(0) + " / " + seg.get(1).replace('-', ' ');
+        if (seg.size() == 1 && !seg.get(0).equals("pin")) return seg.get(0);
+        return "";
+    }
+    /** Catégorie conseillée d'après des mots-clés du titre/description, "" si rien. */
+    public static String autoCategory(String text) {
+        String t = norm(text);
+        String[][] rules = {
+            {"Recettes", "recette cuisine gateau plat repas dessert"},
+            {"Maison", "salon cuisine chambre decoration meuble maison jardin"},
+            {"Mode", "robe tenue mode coiffure maquillage ongles tatouage"},
+            {"Animaux", "chat chien animal oiseau poisson"},
+            {"Humour", "meme drole humour blague"},
+            {"Jeux vidéo", "jeu video gaming console pokemon minecraft"},
+            {"DIY", "diy bricolage fait main tutoriel couture tricot"},
+            {"Fonds d'écran", "fond ecran wallpaper arriere plan"},
+            {"Documents", "facture contrat document pdf rapport"},
+            {"Captures", "capture screenshot ecran"},
+        };
+        for (String[] r : rules)
+            for (String w : r[1].split(" ")) if (t.contains(w)) return r[0];
+        return "";
+    }
+    /** Clé de doublon exact : même lien, ou même nom + même taille. */
+    public static String duplicateKey(String link, String name, long size) {
+        if (link != null && !link.isEmpty()) return "L:" + link;
+        return "F:" + norm(name) + "|" + size;
+    }
+    /** Sources reconnues pour les filtres. */
+    public static final String[] SOURCES = {"Pinterest","Instagram","YouTube","TikTok","Reddit","Facebook","X","Wikimedia","Web","Local"};
 }
