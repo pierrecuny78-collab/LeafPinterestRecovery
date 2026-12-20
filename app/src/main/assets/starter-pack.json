@@ -1,0 +1,184 @@
+{
+ "format": "leaf-pinterest-exchange",
+ "version": 1,
+ "app": "LeafPinterestRecovery",
+ "title": "Pack d'exemple Leaf — images et vidéos libres Wikimedia Commons",
+ "items": [
+  {
+   "id": "wikimedia-breaded-cat-jpg",
+   "type": "image",
+   "title": "Chat en tranche de pain",
+   "description": "Chat en tranche de pain — image libre de Wikimedia Commons, licence CC BY 2.0, auteur : pinguino k. Touche l'image pour l'agrandir, ou utilise-la pour créer ton mème dans LeafMeme.",
+   "category": "Chats",
+   "board": "Bibliothèque libre LeafMeme",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Breaded_Cat.jpg",
+   "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/97/Breaded_Cat.jpg/960px-Breaded_Cat.jpg",
+   "tags": "chat, pain, lolcat, classique, wikimedia, libre"
+  },
+  {
+   "id": "wikimedia-businesscat-2006-cropped-jpg",
+   "type": "image",
+   "title": "Chat blanc très sérieux",
+   "description": "Chat blanc très sérieux — image libre de Wikimedia Commons, licence CC BY 2.0, auteur : Paulo Ordoveza from Washington, DC. Touche l'image pour l'agrandir, ou utilise-la pour créer ton mème dans LeafMeme.",
+   "category": "Chats",
+   "board": "Bibliothèque libre LeafMeme",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:BusinessCat_2006_(cropped).jpg",
+   "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/04/BusinessCat_2006_%28cropped%29.jpg/960px-BusinessCat_2006_%28cropped%29.jpg",
+   "tags": "chat blanc, sérieux, regard, wikimedia, libre"
+  },
+  {
+   "id": "wikimedia-cat-wearing-sunglasses-jpg",
+   "type": "image",
+   "title": "Chat lunettes de soleil, mode cool",
+   "description": "Chat lunettes de soleil, mode cool — image libre de Wikimedia Commons, licence CC BY-SA 4.0, auteur : Smirkybec. Touche l'image pour l'agrandir, ou utilise-la pour créer ton mème dans LeafMeme.",
+   "category": "Chats",
+   "board": "Bibliothèque libre LeafMeme",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cat_wearing_sunglasses.jpg",
+   "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/Cat_wearing_sunglasses.jpg/960px-Cat_wearing_sunglasses.jpg",
+   "tags": "chat, lunettes, cool, wikimedia, libre"
+  },
+  {
+   "id": "wikimedia-cat-in-a-pot-jpg",
+   "type": "image",
+   "title": "Chat dans le pot : c'est mon pot",
+   "description": "Chat dans le pot : c'est mon pot — image libre de Wikimedia Commons, licence CC BY-SA 3.0, auteur : Petrb. Touche l'image pour l'agrandir, ou utilise-la pour créer ton mème dans LeafMeme.",
+   "category": "Chats",
+   "board": "Bibliothèque libre LeafMeme",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cat_in_a_pot.jpg",
+   "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/2/2a/Cat_in_a_pot.jpg",
+   "tags": "chat, pot, si je rentre je m'assieds, wikimedia, libre"
+  },
+  {
+   "id": "wikimedia-cats-attacking-toilet-paper-jpg",
+   "type": "image",
+   "title": "Attaque coordonnée du papier toilette",
+   "description": "Attaque coordonnée du papier toilette — image libre de Wikimedia Commons, licence CC BY 2.0. Touche l'image pour l'agrandir, ou utilise-la pour créer ton mème dans LeafMeme.",
+   "category": "Chats",
+   "board": "Bibliothèque libre LeafMeme",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cats_attacking_toilet_paper.jpg",
+   "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/Cats_attacking_toilet_paper.jpg/960px-Cats_attacking_toilet_paper.jpg",
+   "tags": "chats, papier toilette, bêtise, wikimedia, libre"
+  },
+  {
+   "id": "wikimedia-cat-operating-camera-jpg",
+   "type": "image",
+   "title": "Le caméraman a quatre pattes",
+   "description": "Le caméraman a quatre pattes — image libre de Wikimedia Commons, licence Public domain, auteur : Unknown author Unknown author. Touche l'image pour l'agrandir, ou utilise-la pour créer ton mème dans LeafMeme.",
+   "category": "Chats",
+   "board": "Bibliothèque libre LeafMeme",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cat_operating_camera.jpg",
+   "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cd/Cat_operating_camera.jpg/960px-Cat_operating_camera.jpg",
+   "tags": "chat, caméra, vintage, wikimedia, libre"
+  },
+  {
+   "id": "wikimedia-black-cat-with-evil-look-jpg",
+   "type": "image",
+   "title": "Regard de méchant de dessin animé",
+   "description": "Regard de méchant de dessin animé — image libre de Wikimedia Commons, licence CC BY-SA 3.0, auteur : Sonny Tuckson. Touche l'image pour l'agrandir, ou utilise-la pour créer ton mème dans LeafMeme.",
+   "category": "Chats",
+   "board": "Bibliothèque libre LeafMeme",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Black_cat_with_evil_look.jpg",
+   "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/4/45/Black_cat_with_evil_look.jpg",
+   "tags": "chat noir, regard, réaction, wikimedia, libre"
+  },
+  {
+   "id": "wikimedia-am-i-boring-you-jpg",
+   "type": "image",
+   "title": "Je t'ennuie, peut-être ?",
+   "description": "Je t'ennuie, peut-être ? — image libre de Wikimedia Commons, licence CC BY-SA 2.0, auteur : Seth Anderson from Chicago, us. Touche l'image pour l'agrandir, ou utilise-la pour créer ton mème dans LeafMeme.",
+   "category": "Chats",
+   "board": "Bibliothèque libre LeafMeme",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Am_I_Boring_You%3F.jpg",
+   "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/7/75/Am_I_Boring_You%3F.jpg",
+   "tags": "chat, bâillement, réaction, wikimedia, libre"
+  },
+  {
+   "id": "commons-77623945",
+   "type": "video",
+   "title": "Armenian Sign Language (ArSL) կենգուրու kangaroo",
+   "description": "Vidéo libre de Wikimedia Commons, catégorie Animaux. Sujet d'origine : This is the sign of «կենգուրու» (English: kangaroo) word/phrase in Armenian Sign Language (ArSL) . .mw-parser-output .see-also{background:var(--background-color-interactive-subtle,#f8f9fa);margin:1em 0;border:1px solid v Auteur : Operator : Lusine Bekaryan, Video Editor : Armine Bekaryan, Sign Language Interpreter : Gohar Melikyan for Wikimedia Arm. Licence : CC BY-SA 4.0.",
+   "category": "Animaux",
+   "board": "Vidéos libres Wikimedia Commons",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Armenian_Sign_Language_%28ArSL%29_-_%D5%AF%D5%A5%D5%B6%D5%A3%D5%B8%D6%82%D6%80%D5%B8%D6%82_-_kangaroo.webm",
+   "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/4/42/Armenian_Sign_Language_%28ArSL%29_-_%D5%AF%D5%A5%D5%B6%D5%A3%D5%B8%D6%82%D6%80%D5%B8%D6%82_-_kangaroo.webm/Armenian_Sign_Language_%28ArSL%29_-_%D5%AF%D5%A5%D5%B6%D5%A3%D5%B8%D6%82%D6%80%D5%B8%D6%82_-_kangaroo.webm.480p.vp9.webm",
+   "tags": "animaux, nature, faune"
+  },
+  {
+   "id": "commons-31406306",
+   "type": "video",
+   "title": "Auditory synapses song premotor neurons are gated off pendant vocalization dans zebra finches elife01833v001",
+   "description": "Vidéo libre de Wikimedia Commons, catégorie Animaux. Sujet d'origine : Sharp intracellular current clamp recording made in an identified HVC X neuron from a freely behaving and singing male zebra finch. Left; microphone (blue), membrane potential (green), and speaker output (red) updated at Auteur : Hamaguchi K, Tschida K, Yoon I, Donald B, Mooney R. Licence : CC BY 3.0.",
+   "category": "Animaux",
+   "board": "Vidéos libres Wikimedia Commons",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Auditory-synapses-to-song-premotor-neurons-are-gated-off-during-vocalization-in-zebra-finches-elife01833v001.ogv",
+   "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/fc/Auditory-synapses-to-song-premotor-neurons-are-gated-off-during-vocalization-in-zebra-finches-elife01833v001.ogv/Auditory-synapses-to-song-premotor-neurons-are-gated-off-during-vocalization-in-zebra-finches-elife01833v001.ogv.480p.vp9.webm",
+   "tags": "animaux, nature, faune"
+  },
+  {
+   "id": "commons-145862904",
+   "type": "video",
+   "title": "Australian faune sauvage Kangaroo Marking Territory",
+   "description": "Vidéo libre de Wikimedia Commons, catégorie Animaux. Sujet d'origine : A large male eastern grey kangaroo marks his territory Auteur : SharonBeder. Licence : CC BY 3.0.",
+   "category": "Animaux",
+   "board": "Vidéos libres Wikimedia Commons",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Australian_Wildlife-_Kangaroo_Marking_Territory.webm",
+   "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/3/3a/Australian_Wildlife-_Kangaroo_Marking_Territory.webm/Australian_Wildlife-_Kangaroo_Marking_Territory.webm.480p.vp9.webm",
+   "tags": "animaux, nature, faune"
+  },
+  {
+   "id": "commons-71389678",
+   "type": "video",
+   "title": "Australian faune sauvage Mating Kangaroos",
+   "description": "Vidéo libre de Wikimedia Commons, catégorie Animaux. Sujet d'origine : Eastern Grey Kangaroos mating Auteur : SharonBeder. Licence : CC BY 3.0.",
+   "category": "Animaux",
+   "board": "Vidéos libres Wikimedia Commons",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Australian_Wildlife-_Mating_Kangaroos.webm",
+   "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/4/47/Australian_Wildlife-_Mating_Kangaroos.webm/Australian_Wildlife-_Mating_Kangaroos.webm.480p.vp9.webm",
+   "tags": "animaux, nature, faune"
+  },
+  {
+   "id": "commons-37151837",
+   "type": "video",
+   "title": "Bits Pieces BP241 homme boxing witt un kangaroo EYE FLM7646",
+   "description": "Vidéo libre de Wikimedia Commons, catégorie Animaux. Sujet d'origine : Title: Bits & Pieces BP241 (silent film fragment without data) Genre: Comedy/Documentary Running time: 1:09 Synopsis: Auteur : unknown director, 1925, Germany. Licence : Public domain.",
+   "category": "Animaux",
+   "board": "Vidéos libres Wikimedia Commons",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bits_%26_Pieces_-_BP241_-_Man_boxing_witt_a_kangaroo_-_1925_-_EYE_FLM7646_-_OB_109986.ogv",
+   "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/53/Bits_%26_Pieces_-_BP241_-_Man_boxing_witt_a_kangaroo_-_1925_-_EYE_FLM7646_-_OB_109986.ogv/Bits_%26_Pieces_-_BP241_-_Man_boxing_witt_a_kangaroo_-_1925_-_EYE_FLM7646_-_OB_109986.ogv.480p.vp9.webm",
+   "tags": "animaux, nature, faune"
+  },
+  {
+   "id": "commons-37869830",
+   "type": "video",
+   "title": "Boxendes Känguruh",
+   "description": "Vidéo libre de Wikimedia Commons, catégorie Animaux. Sujet d'origine : Boxendes Känguruh Auteur : Max Skladanowsky. Licence : Public domain.",
+   "category": "Animaux",
+   "board": "Vidéos libres Wikimedia Commons",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Boxendes_K%C3%A4nguruh.webm",
+   "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/e/e9/Boxendes_K%C3%A4nguruh.webm/Boxendes_K%C3%A4nguruh.webm.480p.vp9.webm",
+   "tags": "animaux, nature, faune"
+  },
+  {
+   "id": "commons-30860240",
+   "type": "video",
+   "title": "Boxing Kangaroo",
+   "description": "Vidéo libre de Wikimedia Commons, catégorie Animaux. Sujet d'origine : German short silent film Auteur : Max Skladanowsky. Licence : Public domain.",
+   "category": "Animaux",
+   "board": "Vidéos libres Wikimedia Commons",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Boxing_Kangaroo_%281895%29.webm",
+   "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/69/Boxing_Kangaroo_%281895%29.webm/Boxing_Kangaroo_%281895%29.webm.240p.vp9.webm",
+   "tags": "animaux, nature, faune"
+  },
+  {
+   "id": "commons-44352855",
+   "type": "video",
+   "title": "Cape montagne Zebra Equus zebra zebra",
+   "description": "Vidéo libre de Wikimedia Commons, catégorie Animaux. Sujet d'origine : Cape Mountain Zebra - Equus zebra zebra Auteur : Amada44. Licence : CC BY-SA 4.0.",
+   "category": "Animaux",
+   "board": "Vidéos libres Wikimedia Commons",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cape_Mountain_Zebra_-_Equus_zebra_zebra.webm",
+   "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/4/47/Cape_Mountain_Zebra_-_Equus_zebra_zebra.webm/Cape_Mountain_Zebra_-_Equus_zebra_zebra.webm.480p.vp9.webm",
+   "tags": "animaux, nature, faune"
+  }
+ ]
+}
